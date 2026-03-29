@@ -1,0 +1,130 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - user_profile_name: string (optional, max 50 chars)
+    //   - user_profile_img: string (optional, max 1MB)
+    //   - user_scale: string (optional, max 50 chars)
+    //   - user_offset: string (optional, max 100 chars)
+    //   - alga_profile_img: string (optional, max 1MB)
+    //   - alga_scale: string (optional, max 50 chars)
+    //   - alga_offset: string (optional, max 100 chars)
+    //   - createdAt: string (optional, max 50 chars)
+    //   - updatedAt: string (optional, max 50 chars)
+    //
+    // Collection: users/{userId}/sessions
+    // Document ID: {sessionId}
+    // Fields:
+    //   - id: string (required, max 100 chars)
+    //   - title: string (required, max 200 chars)
+    //   - date: string (required, max 50 chars)
+    //   - profile: object (required)
+    //   - messages: list of objects (required, max 1000 items)
+    //   - progress: object (required)
+    //   - affection: object (required)
+    //   - diary: list of objects (required, max 500 items)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasOnlyAllowedFields(allowedFields) {
+      return request.resource.data.keys().hasOnly(allowedFields);
+    }
+
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) || 
+             (request.resource.data[field] is string && 
+              request.resource.data[field].size() >= minLen && 
+              request.resource.data[field].size() <= maxLen);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser() {
+      let allowedFields = [
+        'user_profile_name', 'user_profile_img', 'user_scale', 'user_offset',
+        'alga_profile_img', 'alga_scale', 'alga_offset', 'createdAt', 'updatedAt',
+        'user_gender', 'user_species', 'user_model', 'user_chat_mode', 'user_nsfw_enabled',
+        'user_difficulty', 'user_pacing', 'user_skill1', 'user_skill2', 'user_skill3', 
+        'user_custom_skills'
+      ];
+      
+      return hasOnlyAllowedFields(allowedFields) &&
+             isValidOptionalString('user_profile_name', 0, 100) &&
+             isValidOptionalString('user_profile_img', 0, 1048576) &&
+             isValidOptionalString('user_scale', 0, 50) &&
+             isValidOptionalString('user_offset', 0, 100) &&
+             isValidOptionalString('alga_profile_img', 0, 1048576) &&
+             isValidOptionalString('alga_scale', 0, 50) &&
+             isValidOptionalString('alga_offset', 0, 100) &&
+             isValidOptionalString('createdAt', 0, 50) &&
+             isValidOptionalString('updatedAt', 0, 50) &&
+             isValidOptionalString('user_gender', 0, 20) &&
+             isValidOptionalString('user_species', 0, 50) &&
+             isValidOptionalString('user_model', 0, 100) &&
+             isValidOptionalString('user_chat_mode', 0, 20) &&
+             (request.resource.data.user_nsfw_enabled is bool || !( 'user_nsfw_enabled' in request.resource.data)) &&
+             isValidOptionalString('user_difficulty', 0, 20) &&
+             isValidOptionalString('user_pacing', 0, 20) &&
+             isValidOptionalString('user_skill1', 0, 100) &&
+             isValidOptionalString('user_skill2', 0, 100) &&
+             isValidOptionalString('user_skill3', 0, 100) &&
+             isValidOptionalString('user_custom_skills', 0, 1000);
+    }
+
+    function isValidSession() {
+      let allowedFields = ['id', 'title', 'date', 'profile', 'messages', 'progress', 'affection', 'diary'];
+      let data = request.resource.data;
+      
+      return hasOnlyAllowedFields(allowedFields) &&
+             data.keys().hasAll(allowedFields) &&
+             data.id is string && data.id.size() <= 100 &&
+             data.title is string && data.title.size() <= 200 &&
+             data.date is string && data.date.size() <= 50 &&
+             data.profile is map && data.profile.keys().hasAll(['name', 'gender', 'species', 'model', 'difficulty', 'pacing', 'skills', 'customSkills', 'portraitScale', 'portraitOffsetX', 'portraitOffsetY', 'chatMode', 'nsfwEnabled']) &&
+             data.messages is list && data.messages.size() <= 1000 &&
+             data.progress is map && data.progress.keys().hasAll(['day', 'timeOfDay', 'location', 'hp', 'sanity', 'bones']) &&
+             data.affection is map && data.affection.keys().hasAll(['tinhCam', 'uaThich', 'chanGhet', 'ghenTi', 'hamMuon', 'tinTuong', 'soHai', 'phuThuoc']) &&
+             data.diary is list && data.diary.size() <= 500;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser();
+      allow update: if isOwner(userId) && isValidUser();
+      allow delete: if isOwner(userId);
+
+      match /sessions/{sessionId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidSession();
+        allow update: if isOwner(userId) && isValidSession();
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

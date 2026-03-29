@@ -1,0 +1,121 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and settings",
+      "type": "object",
+      "properties": {
+        "user_profile_name": { "type": "string", "description": "User's display name", "maxLength": 100 },
+        "user_profile_img": { "type": "string", "description": "User's profile image (base64 or URL)", "maxLength": 1048576 },
+        "alga_profile_img": { "type": "string", "description": "Alga's profile image (base64 or URL)", "maxLength": 1048576 },
+        "user_gender": { "type": "string", "description": "User's gender" },
+        "user_species": { "type": "string", "description": "User's species" },
+        "user_model": { "type": "string", "description": "AI model" },
+        "user_chat_mode": { "type": "string", "description": "Chat mode" },
+        "user_nsfw_enabled": { "type": "boolean", "description": "NSFW enabled" },
+        "user_difficulty": { "type": "string", "description": "Difficulty" },
+        "user_pacing": { "type": "string", "description": "Pacing" },
+        "user_skill1": { "type": "string", "description": "Skill 1" },
+        "user_skill2": { "type": "string", "description": "Skill 2" },
+        "user_skill3": { "type": "string", "description": "Skill 3" },
+        "user_custom_skills": { "type": "string", "description": "Custom skills" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Session": {
+      "title": "Session",
+      "description": "A chat session with Alga",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string", "maxLength": 200 },
+        "date": { "type": "string", "format": "date-time" },
+        "profile": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "gender": { "type": "string" },
+            "species": { "type": "string" },
+            "model": { "type": "string" },
+            "difficulty": { "type": "string" },
+            "pacing": { "type": "string" },
+            "skills": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "customSkills": { "type": "string" },
+            "portraitScale": { "type": "number" },
+            "portraitOffsetX": { "type": "number" },
+            "portraitOffsetY": { "type": "number" }
+          },
+          "required": ["name", "gender", "species", "model", "difficulty", "pacing", "skills", "customSkills", "portraitScale", "portraitOffsetX", "portraitOffsetY"]
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "role": { "type": "string", "enum": ["user", "alga", "system"] },
+              "content": { "type": "string", "maxLength": 10000 }
+            },
+            "required": ["id", "role", "content"]
+          },
+          "maxItems": 1000
+        },
+        "progress": {
+          "type": "object",
+          "properties": {
+            "day": { "type": "number" },
+            "timeOfDay": { "type": "string" },
+            "location": { "type": "string" },
+            "hp": { "type": "number" },
+            "sanity": { "type": "number" },
+            "bones": { "type": "number" }
+          },
+          "required": ["day", "timeOfDay", "location", "hp", "sanity", "bones"]
+        },
+        "affection": {
+          "type": "object",
+          "properties": {
+            "tinhCam": { "type": "number" },
+            "uaThich": { "type": "number" },
+            "chanGhet": { "type": "number" },
+            "ghenTi": { "type": "number" },
+            "hamMuon": { "type": "number" },
+            "tinTuong": { "type": "number" },
+            "soHai": { "type": "number" },
+            "phuThuoc": { "type": "number" }
+          },
+          "required": ["tinhCam", "uaThich", "chanGhet", "ghenTi", "hamMuon", "tinTuong", "soHai", "phuThuoc"]
+        },
+        "diary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "timestamp": { "type": "string" },
+              "content": { "type": "string", "maxLength": 5000 },
+              "type": { "type": "string", "enum": ["auto", "user"] }
+            },
+            "required": ["id", "timestamp", "content", "type"]
+          },
+          "maxItems": 500
+        }
+      },
+      "required": ["id", "title", "date", "profile", "messages", "progress", "affection", "diary"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profile data"
+    },
+    "users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/Session" },
+      "description": "User's chat sessions"
+    }
+  }
+}
